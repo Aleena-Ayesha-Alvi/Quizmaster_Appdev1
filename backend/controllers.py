@@ -4,6 +4,40 @@ from flask import Flask,render_template,request,redirect,url_for,flash,session
 from .models import *
 from flask import current_app as app
 from datetime import datetime
+from werkzeug.security import check_password_hash, generate_password_hash
+
+# ---------------------------------------------------------------------------
+# Access control: every route except the public ones needs a logged-in session.
+# Admin routes need role 0; user routes can only be opened for your own username.
+# ---------------------------------------------------------------------------
+PUBLIC_ENDPOINTS = {"home", "register", "login", "logout", "static"}
+USER_ENDPOINTS = {"user_dashboard", "view_quiz", "start_quizuser", "submit_quiz",
+                  "usersearch", "scores", "summary"}
+
+
+@app.before_request
+def require_login():
+    endpoint = request.endpoint
+    if endpoint is None or endpoint in PUBLIC_ENDPOINTS:
+        return None
+    if "username" not in session:
+        return redirect(url_for("login"))
+    url_name = (request.view_args or {}).get("name")
+    if endpoint in USER_ENDPOINTS:
+        if session.get("role") != 1 or (url_name is not None and url_name != session["username"]):
+            return redirect(url_for("login"))
+        return None
+    # everything else is an admin route
+    if session.get("role") != 0 or (url_name is not None and url_name != session["username"]):
+        return redirect(url_for("login"))
+    return None
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
 
 
 @app.route('/')
@@ -32,7 +66,7 @@ def register():
             return render_template('signup.html', err_msg="User Already Exists")
 
         # Create new user
-        new_user = User(username=username, password=password, name=full_name, qualification=qualification, date_of_birth=date_of_birth_date, college_name=college_name, mobile_no=mobile_no)
+        new_user = User(username=username, password=generate_password_hash(password), name=full_name, qualification=qualification, date_of_birth=date_of_birth_date, college_name=college_name, mobile_no=mobile_no)
         db.session.add(new_user)
         db.session.commit()
 
@@ -47,9 +81,12 @@ def login():
     if request.method == 'POST':
         uname = request.form.get('user_name')
         password = request.form.get('password')
-        user = User.query.filter_by(username=uname, password=password).first()
+        user = User.query.filter_by(username=uname).first()
 
-        if user:
+        if user and check_password_hash(user.password, password or ""):
+            session.clear()
+            session["username"] = user.username
+            session["role"] = user.role
             if user.role == 0:  # Admin
                 return redirect(url_for('admin_dashboard', name=uname))
             elif user.role == 1:  # Regular User

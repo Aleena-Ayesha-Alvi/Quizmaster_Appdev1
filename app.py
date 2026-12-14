@@ -12,8 +12,18 @@ def setup_app():
     load_dotenv()
 
     # Set the configuration for SQLAlchemy and secret key from environment variables
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('SQLALCHEMY_DATABASE_URI', 'sqlite:///quizmaster_database.sqlite3')  # Database URI from .env
-    app.config['SECRET_KEY'] = os.getenv('FLASK_SECRET_KEY', 'your_default_secret_key')  # Secret key from .env
+    db_uri = os.getenv('SQLALCHEMY_DATABASE_URI')
+    if not db_uri and os.getenv('VERCEL'):
+        # Serverless filesystem is read-only except /tmp: copy the demo database there.
+        # Data written on the live demo is temporary and resets when the instance restarts.
+        import shutil
+        src = os.path.join(app.instance_path, 'demo_database.sqlite3')
+        dst = '/tmp/quizmaster_demo.sqlite3'
+        if not os.path.exists(dst):
+            shutil.copy(src, dst)
+        db_uri = f'sqlite:///{dst}'
+    app.config['SQLALCHEMY_DATABASE_URI'] = db_uri or 'sqlite:///demo_database.sqlite3'
+    app.config['SECRET_KEY'] = os.getenv('FLASK_SECRET_KEY') or os.urandom(32).hex()
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False  # Disable modification tracking
 
     # Initialize the SQLAlchemy object with the app
@@ -22,8 +32,8 @@ def setup_app():
     # Direct access to other models
     app.app_context().push()
 
-    # Enable debug mode for development
-    app.debug = True
+    # Debug mode only when explicitly requested (never on the public deployment)
+    app.debug = os.getenv('FLASK_DEBUG') == '1'
     print("Quiz Application starting...  Under process!!!")
 
 # Calling setup function

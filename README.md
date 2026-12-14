@@ -1,22 +1,43 @@
-# Quizmaster_Appdev1
-Basic quiz master application for the AppDev1 course.
+# QuizMaster: Full-Stack Quiz Management App
 
-This application allows users to create and participate in quizzes. Quizzes can be created by admin, and can be taken by any user. The application keeps track of the scores for each user.
+A multi-user quiz platform built for the Modern Application Development I course at IIT Madras, using **Flask, SQLAlchemy, Jinja2 and Bootstrap**.
 
-The application is built using Flask and SQLAlchemy, with a PostgreSQL database. The frontend is built using Bootstrap and Jinja2 templates.
+**Live demo:** _LIVE_URL_
 
+| Role | Username | Password |
+|---|---|---|
+| Admin | admin@demo.com | Admin@123 |
+| Student | student@demo.com | Student@123 |
+
+> Changes made on the live demo are temporary. It runs on a serverless host, and the database resets when the instance restarts.
 
 ## Features
 
-* User authentication and authorization
-* Quiz creation and management
-* Quiz taking and scoring
-* User profile management
+- **Two roles:** an admin and users (students).
+- **Admin:**
+  - full CRUD for subjects, chapters, quizzes and multiple-choice questions
+  - search
+  - a summary dashboard with charts generated in Matplotlib
+- **Users:**
+  - browse and take timed quizzes, with instant scoring
+  - a score history
+  - a personal performance summary
+- **Security:**
+  - session-based login
+  - role-based access control enforced centrally in a `before_request` hook, so users can only open their own pages and only admins reach admin routes
+  - passwords stored as salted hashes (Werkzeug scrypt)
+  - debug mode off by default
 
+## Tech stack
 
-## Technical Details
+Flask · Flask-SQLAlchemy · SQLite (local and demo) / PostgreSQL (via `SQLALCHEMY_DATABASE_URI`) · Jinja2 · Bootstrap 5 · Matplotlib
 
-* Built with Flask and SQLAlchemy
-* Uses a PostgreSQL database
-* Frontend built with Bootstrap and Jinja2 templates
+## Run locally
 
+```bash
+pip install -r requirements.txt
+python app.py                     # uses instance/demo_database.sqlite3
+python scripts/build_demo_db.py   # rebuild the demo database with fresh demo content
+```
+
+Set `SQLALCHEMY_DATABASE_URI` to use PostgreSQL. Set `FLASK_SECRET_KEY` for stable sessions.
